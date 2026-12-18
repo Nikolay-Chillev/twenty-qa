@@ -145,7 +145,8 @@ Seen on 2.74.0 in Chromium, Firefox and WebKit; on 2.65.0 the change was kept in
 
 - A view of another object, a deleted view and a new record do not do this.
 - With a second member saving a view through the app, the change was lost in 3 of 3 runs.
-- It was met when "Update view saves a changed filter into the view" ran past its time once in WebKit: the trace shows the app asking for the views again 0.3 s after the filter was changed, as another test had just added a view, and then asking for the companies with the saved filter. That test now changes the filter again when this happens.
+- A filter given in the page's address is lost the same way, and that is how most UI tests of this suite open a table. So the tests that add views, in `tests/ui/views.spec.ts`, run one at a time and after all the other UI tests have finished (`playwright.config.ts`); before that, a test that added a view reset the table of whichever test ran beside it, twice in three nightly runs on 2.74.0.
+- It was met when "Update view saves a changed filter into the view" ran past its time once in WebKit: the trace shows the app asking for the views again 0.3 s after the filter was changed, as another test had just added a view, and then asking for the companies with the saved filter.
 
 No data is lost, but in a workspace where views are saved often, a member's work on a table keeps being reset by what others do. "a filter that is not saved yet survives a view someone else adds" is an expected failure. Reported as [twentyhq/twenty#33890](https://github.com/twentyhq/twenty/issues/33890) on 18 December 2026.
 
