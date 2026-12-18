@@ -8,6 +8,8 @@ import { type Api, expect, test } from '../../src/fixtures';
 import type { Company } from '../../src/schemas/records';
 import { COMPANIES, PAGE_LOAD, RecordIndexPage } from '../../src/ui/record-table';
 
+const ISSUES = 'https://github.com/Nikolay-Chillev/twenty-qa/issues';
+
 /** A prefix in Cyrillic that keeps a test's records and views apart from everyone else's. */
 const newTag = (): string => `И${randomUUID().slice(0, 6)}`;
 
@@ -126,8 +128,14 @@ test.describe('saved views', () => {
     const companies = await new RecordIndexPage(page, COMPANIES).openView(view.id);
     await expect(companies.table.rows).toHaveCount(2);
 
-    await companies.views.changeFilter('Name', tag, `${tag} Гама`);
-    await companies.views.updateView();
+    // A view that another test adds meanwhile throws the change away (finding #132):
+    // the filter is then back at the saved value, and is changed again.
+    await expect(async () => {
+      if (await companies.views.chip('Name', tag).isVisible()) {
+        await companies.views.changeFilter('Name', tag, `${tag} Гама`);
+      }
+      await companies.views.updateView({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
 
     await expect
       .poll(async () => (await views.get(view.id))?.viewFilters)
@@ -135,6 +143,33 @@ test.describe('saved views', () => {
     await page.reload();
     await expect.poll(() => companies.table.ids(), { timeout: PAGE_LOAD }).toEqual([gama.id]);
   });
+
+  test.fail(
+    'a filter that is not saved yet survives a view someone else adds',
+    { annotation: { type: 'issue', description: `${ISSUES}/132` } },
+    async ({ page, api, views }) => {
+      const tag = newTag();
+      await companiesNamed(api, tag, ['Алфа', 'Гама']);
+      const view = await views.create('company', {
+        name: `Изглед ${tag}`,
+        filters: [{ field: 'name', operand: 'CONTAINS', value: tag }],
+      });
+      const companies = await new RecordIndexPage(page, COMPANIES).openView(view.id);
+      await expect(companies.table.rows).toHaveCount(2);
+      await companies.views.changeFilter('Name', tag, `${tag} Гама`);
+      await expect(companies.table.rows).toHaveCount(1);
+
+      // Someone else saves a view of companies; this page lists it once it knows of it.
+      await views.create('company', { name: `Друг ${tag}` });
+      await companies.views.openList();
+      await expect(companies.views.listed(`Друг ${tag}`)).toBeVisible();
+      await page.keyboard.press('Escape');
+
+      await expect(companies.views.chip('Name', `${tag} Гама`)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Update view' })).toBeVisible();
+      await expect(companies.table.rows).toHaveCount(1);
+    },
+  );
 
   test('a renamed view keeps its new name', async ({ page, views }) => {
     const tag = newTag();
