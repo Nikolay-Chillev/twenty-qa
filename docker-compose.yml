@@ -35,7 +35,7 @@ x-twenty: &twenty
 services:
   server:
     <<: *twenty
-    image: twentycrm/twenty:v2.65.0@sha256:12ba515d431a7bc24b843fc7d9f4888ae432969023dea4d5c00c7c19f2545f9f
+    image: twentycrm/twenty:v2.74.0@sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170
     ports:
       - "3000:3000"
     environment:
@@ -61,7 +61,7 @@ services:
 
   worker:
     <<: *twenty
-    image: twentycrm/twenty:v2.65.0@sha256:12ba515d431a7bc24b843fc7d9f4888ae432969023dea4d5c00c7c19f2545f9f
+    image: twentycrm/twenty:v2.74.0@sha256:b31a8ac3a15595c615ba304750915e8750f1566abd13e7361c5e6fa2066ba170
     command: ["yarn", "worker:prod"]
     environment:
       <<: *twenty-env
