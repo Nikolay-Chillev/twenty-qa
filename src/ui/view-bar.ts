@@ -80,12 +80,12 @@ export class ViewBar {
     return id;
   }
 
-  /** Saves the changed filters and sorts into the open view, within the time given if any. */
-  async updateView(within: { timeout?: number } = {}): Promise<void> {
+  /** Saves the changed filters and sorts into the open view. */
+  async updateView(): Promise<void> {
     const update = this.page.getByRole('button', { name: 'Update view' });
-    await update.click(within);
+    await update.click();
     // Once saved, the view has no unsaved changes left to update.
-    await expect(update).toBeHidden(within);
+    await expect(update).toBeHidden();
   }
 
   /** A view in the open list of views. */

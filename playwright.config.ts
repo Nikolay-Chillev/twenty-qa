@@ -1,4 +1,4 @@
-import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
+import { defineConfig, devices, type Project, type ReporterDescription } from '@playwright/test';
 
 import { storageStateOf, WORKSPACE_URL } from './src/auth/users';
 import { config } from './src/config';
@@ -12,6 +12,41 @@ const reporters: ReporterDescription[] = [
 ];
 // In CI, failures are also shown as annotations on the pull request.
 if (ci) reporters.push(['github']);
+
+/** The UI tests that add views; see `uiProjects`. */
+const ADDS_VIEWS = /views\.spec\.ts$/;
+
+/**
+ * The projects of one browser. UI tests run as the admin unless they pick another role
+ * with test.use(). A page load alone may take up to 30 s (src/ui/record-table.ts), so
+ * UI tests get 60.
+ *
+ * Since Twenty 2.74 a new view resets the filters not saved yet on every open table of
+ * its object (finding #132), and most UI tests open a table with a filter. So the tests
+ * that add views run when all the others have finished. Playwright orders projects only
+ * by what they depend on, and skips a project when one it depends on has failed. A
+ * teardown is the one kind it runs last whatever happened: the views are the teardown of
+ * an empty project that the browser's own project depends on. They are part of any run
+ * of `--project=<browser>`.
+ */
+function uiProjects(name: string, device: (typeof devices)[string]): Project[] {
+  const ui = {
+    testDir: './tests/ui',
+    timeout: 60_000,
+    use: { ...device, baseURL: WORKSPACE_URL, storageState: storageStateOf('admin') },
+  };
+  return [
+    {
+      name: `${name}-before-views`,
+      testDir: './tests/ui',
+      testMatch: /no tests of its own/,
+      dependencies: ['setup'],
+      teardown: `${name}-views`,
+    },
+    { ...ui, name, testIgnore: ADDS_VIEWS, dependencies: [`${name}-before-views`] },
+    { ...ui, name: `${name}-views`, testMatch: ADDS_VIEWS },
+  ];
+}
 
 export default defineConfig({
   testDir: './tests',
@@ -48,40 +83,8 @@ export default defineConfig({
       timeout: 120_000,
     },
     { name: 'api', testDir: './tests/api', dependencies: ['setup'] },
-    // UI tests run as the admin unless they pick another role with test.use().
-    // A page load alone may take up to 30 s (src/ui/record-table.ts), so UI tests get 60.
-    {
-      name: 'chromium',
-      testDir: './tests/ui',
-      timeout: 60_000,
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: WORKSPACE_URL,
-        storageState: storageStateOf('admin'),
-      },
-      dependencies: ['setup'],
-    },
-    {
-      name: 'firefox',
-      testDir: './tests/ui',
-      timeout: 60_000,
-      use: {
-        ...devices['Desktop Firefox'],
-        baseURL: WORKSPACE_URL,
-        storageState: storageStateOf('admin'),
-      },
-      dependencies: ['setup'],
-    },
-    {
-      name: 'webkit',
-      testDir: './tests/ui',
-      timeout: 60_000,
-      use: {
-        ...devices['Desktop Safari'],
-        baseURL: WORKSPACE_URL,
-        storageState: storageStateOf('admin'),
-      },
-      dependencies: ['setup'],
-    },
+    ...uiProjects('chromium', devices['Desktop Chrome']),
+    ...uiProjects('firefox', devices['Desktop Firefox']),
+    ...uiProjects('webkit', devices['Desktop Safari']),
   ],
 });
