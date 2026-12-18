@@ -17,6 +17,7 @@ Defects and risks found while testing Twenty and its environment. Each finding i
 | [#68](https://github.com/Nikolay-Chillev/twenty-qa/issues/68) | A field a role may not see is listed on the record page as an empty field | Minor | Product | Fixed in 2.57.0 by [twentyhq/twenty#29402](https://github.com/twentyhq/twenty/pull/29402), after the report [twentyhq/twenty#29397](https://github.com/twentyhq/twenty/issues/29397); a test checks that the field is not listed |
 | [#74](https://github.com/Nikolay-Chillev/twenty-qa/issues/74) | A two-factor code can be used to sign in more than once | Minor | Product | Fixed in 2.55.0 by [twentyhq/twenty#29404](https://github.com/twentyhq/twenty/pull/29404), after the report [twentyhq/twenty#29400](https://github.com/twentyhq/twenty/issues/29400); a test checks that a used code is refused |
 | [#88](https://github.com/Nikolay-Chillev/twenty-qa/issues/88) | The board lets a read-only role drag a deal, and may leave the refused move on screen | Minor | Product | Fixed in 2.63.0 by [twentyhq/twenty#31009](https://github.com/twentyhq/twenty/pull/31009), after the report [twentyhq/twenty#29622](https://github.com/twentyhq/twenty/issues/29622); tests check that such a role is offered no drag and cannot move a deal |
+| [#131](https://github.com/Nikolay-Chillev/twenty-qa/issues/131) | Export View downloads nothing in WebKit: the file is refused with 403 | Major | Product | Open; the export tests are expected failures in WebKit |
 
 ## Details
 
@@ -122,6 +123,18 @@ Seen on 2.52.0. A code from the authenticator app that was already used to sign 
 Seen on 2.52.0, 2.56.1, 2.57.1 and 2.60.1. A role that may only read opportunities gets no "+ New" in the columns of the "By Stage" board, but can still pick up a deal and drop it in another column. The server refuses the move with "User does not have permission." and the stage stays as it was. Often the card then stays in the column it was dropped in, while the column totals and the API keep the old stage, until a reload. That depends on timing: the card stayed in 3 of 3 runs and then 2 of 3 in Chromium and 3 of 3 in Firefox, and went back each time in WebKit. The same happens with a role that may change deals but not their Stage field. Nothing changes in the data, but a member who misses the notice believes the deal moved. The card knows that it is read-only (`isRecordReadOnly`, which includes the role's permissions), but its drag is disabled only for `isRecordBoardCellsNonEditable`; the same on main. The tests check that the move is refused and the stage kept; one expects the card not to be draggable and is marked as an expected failure. Reported upstream as [twentyhq/twenty#29622](https://github.com/twentyhq/twenty/issues/29622).
 
 **Fixed in 2.63.0** by [twentyhq/twenty#31009](https://github.com/twentyhq/twenty/pull/31009): a card cannot be dragged when the role may not change the field the board is grouped by. On 2.65.0 a role that may only read deals gets no drag handle, and a card it tries to drag stays in its column with its stage. The tests check both.
+
+### #131 Export View downloads nothing in WebKit: the file is refused with 403
+
+Seen on 2.74.0, in WebKit as Playwright runs it; not checked in Safari itself. "Export View" in the command menu has the server make the file, and the app then downloads it from `/file/record-export/<id>`. In WebKit that download fails with "Forbidden" and nothing is saved; in Chromium and Firefox the file arrives. On 2.65.0, when the file was made in the browser, the export worked in all three.
+
+The cause is how the download is started and what the server asks of it:
+
+- The server takes the session cookie only on a request with `Sec-Fetch-Mode: navigate`, or with the app's own `x-twenty-session-cookie` header. On 2.74.0 the export's address with the cookie alone answers `403 {"message":"Forbidden resource"}`; with `Sec-Fetch-Mode: navigate` added it passes the check.
+- The app starts the download by clicking a link it makes with the `download` attribute.
+- For such a click Chromium and Firefox send `Sec-Fetch-Mode: navigate`. WebKit sends the cookie and the referer, but no `Sec-Fetch` header at all; for a link without the attribute it sends the header too. This was recorded with a small server that prints what each browser sends.
+
+The rule and the link are the same on main. The three export tests are expected failures in WebKit.
 
 ## To investigate
 
