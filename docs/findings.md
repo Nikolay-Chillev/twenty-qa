@@ -17,8 +17,8 @@ Defects and risks found while testing Twenty and its environment. Each finding i
 | [#68](https://github.com/Nikolay-Chillev/twenty-qa/issues/68) | A field a role may not see is listed on the record page as an empty field | Minor | Product | Fixed in 2.57.0 by [twentyhq/twenty#29402](https://github.com/twentyhq/twenty/pull/29402), after the report [twentyhq/twenty#29397](https://github.com/twentyhq/twenty/issues/29397); a test checks that the field is not listed |
 | [#74](https://github.com/Nikolay-Chillev/twenty-qa/issues/74) | A two-factor code can be used to sign in more than once | Minor | Product | Fixed in 2.55.0 by [twentyhq/twenty#29404](https://github.com/twentyhq/twenty/pull/29404), after the report [twentyhq/twenty#29400](https://github.com/twentyhq/twenty/issues/29400); a test checks that a used code is refused |
 | [#88](https://github.com/Nikolay-Chillev/twenty-qa/issues/88) | The board lets a read-only role drag a deal, and may leave the refused move on screen | Minor | Product | Fixed in 2.63.0 by [twentyhq/twenty#31009](https://github.com/twentyhq/twenty/pull/31009), after the report [twentyhq/twenty#29622](https://github.com/twentyhq/twenty/issues/29622); tests check that such a role is offered no drag and cannot move a deal |
-| [#131](https://github.com/Nikolay-Chillev/twenty-qa/issues/131) | Export View downloads nothing in WebKit: the file is refused with 403 | Major | Product | Open; the export tests are expected failures in WebKit |
-| [#132](https://github.com/Nikolay-Chillev/twenty-qa/issues/132) | A filter or sort not saved yet is thrown away when anyone adds a view of the same object | Major | Product | Open, covered by an expected failure |
+| [#131](https://github.com/Nikolay-Chillev/twenty-qa/issues/131) | Export View downloads nothing in WebKit: the file is refused with 403 | Major | Product | Open, reported as [twentyhq/twenty#33889](https://github.com/twentyhq/twenty/issues/33889); the export tests are expected failures in WebKit |
+| [#132](https://github.com/Nikolay-Chillev/twenty-qa/issues/132) | A filter or sort not saved yet is thrown away when anyone adds a view of the same object | Major | Product | Open, reported as [twentyhq/twenty#33890](https://github.com/twentyhq/twenty/issues/33890); covered by an expected failure |
 
 ## Details
 
@@ -137,7 +137,7 @@ The cause is how the download is started and what the server asks of it:
 - Checked in WebKit right after the refused download, with the same address and the same session cookie: a request with `x-twenty-session-cookie: 1` answers 200 with the CSV, and a link without the `download` attribute downloads `company.csv`. The export is there and its token is good; only the link's `download` attribute stands in the way, and the answer already says `Content-Disposition: attachment`. In Chromium and Firefox the app's own download is saved, and the address then answers 404 "Export not found": an export is given once.
 - Safari: the public web-platform-tests results for Safari 27.3 on macOS, of 18 December 2026, fail "sec-fetch-mode - attributes: download" in `fetch/metadata/generated/element-a.https.sub.html` with "expected property sec-fetch-mode missing" ([wpt.fyi](https://wpt.fyi/results/fetch/metadata/generated/element-a.https.sub.html?label=stable&product=safari)). The same test passes there for a link without the attribute.
 
-The rule and the link are the same on main, and Twenty treats what breaks in Safari as a bug. On 2.65.0 the file was made in the browser and the export worked in WebKit. The three export tests are expected failures in WebKit.
+The rule and the link are the same on main, and Twenty treats what breaks in Safari as a bug. On 2.65.0 the file was made in the browser and the export worked in WebKit. The three export tests are expected failures in WebKit. Reported as [twentyhq/twenty#33889](https://github.com/twentyhq/twenty/issues/33889) on 18 December 2026.
 
 ### #132 A filter or sort not saved yet is thrown away when anyone adds a view of the same object
 
@@ -147,7 +147,7 @@ Seen on 2.74.0 in Chromium, Firefox and WebKit; on 2.65.0 the change was kept in
 - With a second member saving a view through the app, the change was lost in 3 of 3 runs.
 - It was met when "Update view saves a changed filter into the view" ran past its time once in WebKit: the trace shows the app asking for the views again 0.3 s after the filter was changed, as another test had just added a view, and then asking for the companies with the saved filter. That test now changes the filter again when this happens.
 
-No data is lost, but in a workspace where views are saved often, a member's work on a table keeps being reset by what others do. "a filter that is not saved yet survives a view someone else adds" is an expected failure.
+No data is lost, but in a workspace where views are saved often, a member's work on a table keeps being reset by what others do. "a filter that is not saved yet survives a view someone else adds" is an expected failure. Reported as [twentyhq/twenty#33890](https://github.com/twentyhq/twenty/issues/33890) on 18 December 2026.
 
 ## To investigate
 
