@@ -10,6 +10,9 @@ test.describe('sessions', () => {
     roles,
     signInWithRole,
   }) => {
+    // Two browsers sign in and load the app several times each: about a minute in WebKit
+    // in CI, more than the usual time.
+    test.slow();
     const member = await roles.idOf('Member');
     const here = await signInWithRole(member);
     const there = await signInWithRole(member);
