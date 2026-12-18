@@ -57,16 +57,27 @@ test.describe('notes, tasks and files on a record', () => {
     views,
   }) => {
     const company = await api.companies.create(companyInput());
+    // Due more than a year from now: a task due today shows as "Today", not as its date.
+    // 09:00 UTC is the same day in every time zone the suite runs in.
+    const due = new Date();
+    due.setUTCDate(due.getUTCDate() + 400);
+    due.setUTCHours(9, 0, 0, 0);
+    const dueDate = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(due);
     const task = await api.tasks.create({
       title: 'Обади се за договора',
-      dueAt: '2026-12-15T09:00:00.000Z',
+      dueAt: due.toISOString(),
       assigneeId: await memberIdOf(request, adminToken),
     });
     await api.taskTargets.create({ taskId: task.id, targetCompanyId: company.id });
 
     const record = await new RecordPage(page).open('company', company.id);
     await record.tab('Tasks').click();
-    await expect(record.task('Обади се за договора')).toContainText('Dec 15, 2026');
+    await expect(record.task('Обади се за договора')).toContainText(dueDate);
     // The admin, who is the assignee, finds it in their own view of the tasks.
     const mine = (await views.list('task')).find((view) => view.name === 'Assigned to Me');
     expect(mine, 'the "Assigned to Me" view of the tasks').toBeDefined();
