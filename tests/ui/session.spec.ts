@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { type Role, storageStateOf, USERS, WORKSPACE_NAME } from '../../src/auth/users';
+import { type Role, storageStateOf, USERS } from '../../src/auth/users';
 
 for (const role of ['admin', 'member'] satisfies Role[]) {
   test.describe(`${role} session`, () => {
@@ -11,7 +11,8 @@ for (const role of ['admin', 'member'] satisfies Role[]) {
       await page.goto('/settings/profile');
 
       await expect(page).toHaveURL(/\/settings\/profile$/);
-      await expect(page.getByRole('button', { name: WORKSPACE_NAME })).toBeVisible();
+      // The settings a signed-in user gets; since 2.72 their sidebar has no workspace menu.
+      await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'First Name' })).toHaveValue(user.firstName);
       await expect(page.getByRole('textbox', { name: 'Last Name' })).toHaveValue(user.lastName);
     });

@@ -39,26 +39,19 @@ export class CommandMenu {
     return this.page.getByRole('button', { name, exact: true });
   }
 
-  /** Searches records for the text typed in the open menu, with its "Search" action. */
+  /**
+   * Searches records for a text: since 2.72 the menu lists the records it finds as the
+   * text is typed, under "Search", without a search action to press.
+   */
   async search(text: string): Promise<void> {
     await this.input.fill(text);
-    await this.action('Search /').click();
-    // Since 2.64 the search keeps the text in a box of its own.
-    await expect(this.page.getByRole('textbox', { name: 'Search' })).toHaveValue(text);
+    await expect(this.input).toHaveValue(text);
   }
 
-  /**
-   * A record in the search results, by its name, under the heading of its object, e.g.
-   * "Companies" (until 2.64, a button named "<name> ·Company").
-   */
-  result(name: string, objects: string): Locator {
-    const record = this.page.getByRole('button', { name, exact: true });
+  /** A record the search found, by its name and the label of its object, e.g. "Company". */
+  result(name: string, object: string): Locator {
     return this.page
       .getByRole('complementary')
-      .locator('div')
-      .filter({ has: this.page.getByText(objects, { exact: true }) })
-      .filter({ has: record })
-      .last()
-      .getByRole('button', { name, exact: true });
+      .getByRole('button', { name: `${name} ·${object}`, exact: true });
   }
 }
