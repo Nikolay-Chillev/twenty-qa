@@ -1,7 +1,6 @@
 import { RestErrorBody } from '../../src/api/rest';
 import { memberIdOf, removeFromWorkspace, signInMember } from '../../src/auth/workspace';
 import { apiFor, expect, test } from '../../src/fixtures';
-import { Navigation } from '../../src/ui/navigation';
 import { PAGE_LOAD } from '../../src/ui/record-table';
 import { SettingsPage } from '../../src/ui/settings';
 
@@ -22,7 +21,8 @@ test.describe('sessions', () => {
     await here.reload();
 
     await expect(there).toHaveURL(/\/welcome$/, { timeout: PAGE_LOAD });
-    await expect(new Navigation(here).workspaceMenu).toBeVisible({ timeout: PAGE_LOAD });
+    // This browser stays signed in, on its settings.
+    await expect(new SettingsPage(here).section('Profile')).toBeVisible({ timeout: PAGE_LOAD });
   });
 
   test('a member taken out of the workspace loses access at once', async ({

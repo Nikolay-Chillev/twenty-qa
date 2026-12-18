@@ -271,13 +271,14 @@ test.describe('who may read them', () => {
     );
     const role = await roles.create();
     await roles.limitObject(role, 'attachment', NO_ACCESS);
-    const theirs = apiFor(request, (await roles.apiKey(role)).token).rest;
+    const theirs = apiFor(request, (await roles.apiKey(role)).token);
 
-    await expectDenied(await theirs.send('GET', `/rest/attachments/${attachment.id}`));
-    await expectDenied(
-      await theirs.send('GET', '/rest/attachments', {
-        params: { filter: `targetCompanyId[eq]:"${company.id}"` },
-      }),
-    );
+    // Until 2.74.0 both calls were refused with 403. Attachments are now left out for such
+    // a role, as if there were none: not found one by one, and an empty list.
+    const one = await theirs.rest.send('GET', `/rest/attachments/${attachment.id}`);
+    expect(one.status()).toBe(404);
+    expect(await one.text()).not.toContain('/file/');
+    const files = await theirs.attachments.list({ filter: `targetCompanyId[eq]:"${company.id}"` });
+    expect(files.records).toEqual([]);
   });
 });

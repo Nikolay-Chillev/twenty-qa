@@ -7,6 +7,7 @@ import { COMPANIES, PEOPLE, RecordIndexPage } from '../../src/ui/record-table';
 
 // Cells a spreadsheet would take for a formula get this invisible character in front.
 const ZWJ = '\u200D';
+const ISSUES = 'https://github.com/Nikolay-Chillev/twenty-qa/issues';
 const EMAIL_FIELD = 'Emails / Primary Email ·Emails';
 
 /** An address unique to the test, in lower case as Twenty keeps emails. */
@@ -136,6 +137,12 @@ test.describe('CSV import', () => {
 });
 
 test.describe('CSV export', () => {
+  // The server now makes the file, and refuses the request WebKit sends for it (finding #131).
+  test.fail(
+    ({ browserName }) => browserName === 'webkit',
+    `In WebKit the download is refused with 403: ${ISSUES}/131`,
+  );
+
   test('a table is exported with the records and columns of its view, in UTF-8 with a BOM', async ({
     page,
     api,

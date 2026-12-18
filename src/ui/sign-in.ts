@@ -27,7 +27,8 @@ export class SignInPage {
     private readonly home = '/',
   ) {
     this.email = page.getByRole('textbox', { name: 'Email', exact: true });
-    this.password = page.getByRole('textbox', { name: 'Password', exact: true });
+    // Signing in asks for "Password"; signing up, since 2.72, for "Create a password".
+    this.password = page.getByRole('textbox', { name: /^(Password|Create a password)$/ });
     this.signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
     this.signUpButton = page.getByRole('button', { name: 'Sign up', exact: true });
   }
@@ -38,7 +39,11 @@ export class SignInPage {
   }
 
   async open(): Promise<this> {
-    await this.page.goto(this.home);
+    // Right after a sign-out the app is still on its way to this page, and Firefox then
+    // aborts a navigation to it (NS_BINDING_ABORTED); what counts is that the form shows.
+    await this.page.goto(this.home).catch((error: unknown) => {
+      if (!/interrupted|NS_BINDING_ABORTED/.test(String(error))) throw error;
+    });
     await waitForForm(this.email);
     return this;
   }
@@ -72,9 +77,7 @@ export class SignInPage {
   /** Signs in with a backup code instead, as someone who has lost their authenticator app. */
   async enterBackupCode(code: string): Promise<void> {
     await expect(this.codeStep).toBeVisible();
-    await this.page
-      .getByText('Lost your authenticator? Use a backup or recovery code', { exact: true })
-      .click();
+    await this.page.getByText('Lost your authenticator?', { exact: true }).click();
     await this.page.getByPlaceholder('XXXXX-XXXXX-XXXXX-XXXXX').fill(code);
     await this.page.getByRole('button', { name: 'Continue', exact: true }).click();
   }
