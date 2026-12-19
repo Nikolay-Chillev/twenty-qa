@@ -6,13 +6,20 @@ import {
   type Page,
 } from '@playwright/test';
 
+import { DataModelApi } from '../api/data-model';
 import { graphqlRecordsApi } from '../api/graphql-records';
 import { type CrudApi, recordsApi, type RecordsApi } from '../api/records';
 import { RestClient } from '../api/rest';
 import { ViewsApi } from '../api/views';
 import { listInvitations, membershipOf, removeInvitation } from '../auth/invitations';
 import { RolesApi } from '../auth/roles';
-import { OTHER_WORKSPACE, storageStateOf, type TestUser, WORKSPACE_URL } from '../auth/users';
+import {
+  MODEL_WORKSPACE,
+  OTHER_WORKSPACE,
+  storageStateOf,
+  type TestUser,
+  WORKSPACE_URL,
+} from '../auth/users';
 import {
   memberIdOf,
   readSavedWorkspace,
@@ -110,6 +117,15 @@ interface TestFixtures {
   views: ViewsApi;
   /** Roles and API keys, made with the admin's token; the ones a test makes go after it. */
   roles: RolesApi;
+  /**
+   * The data model of the workspace kept for such tests (`MODEL_WORKSPACE`); the objects
+   * and fields a test adds go after it.
+   */
+  dataModel: DataModelApi;
+  /** REST API of that workspace, with its API key (Admin role). */
+  modelApi: Api;
+  /** Roles and API keys of that workspace; the ones a test makes go after it. */
+  modelRoles: RolesApi;
   /** A second browser, signed in as the member, next to the admin's `page`. */
   memberPage: Page;
   /**
@@ -138,8 +154,12 @@ interface WorkerFixtures {
   workspace: SavedWorkspace;
   /** Another customer's workspace and its API key, also made by the setup project. */
   otherWorkspace: SavedWorkspace;
+  /** The workspace of the data model tests and its API key, also made by the setup project. */
+  modelWorkspace: SavedWorkspace;
   /** An access token of the admin, for /metadata calls an API key may not make. */
   adminToken: string;
+  /** An access token of the admin of the data model tests' workspace. */
+  modelAdminToken: string;
   /** An access token of the member, the user with the built-in Member role. */
   memberToken: string;
   /** Password of the suite's users. */
@@ -183,6 +203,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     },
     { scope: 'worker' },
   ],
+  modelWorkspace: [
+    // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring
+    async ({}, use) => {
+      const saved = readSavedWorkspace(MODEL_WORKSPACE.file);
+      if (!saved) throw new Error('No saved data model workspace; run the setup project first');
+      await use(saved);
+    },
+    { scope: 'worker' },
+  ],
   password: [
     // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring
     async ({}, use) => {
@@ -201,6 +230,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { scope: 'worker' },
   ],
 
+  modelAdminToken: [
+    async ({ playwright, password }, use) => {
+      const request = await playwright.request.newContext({ baseURL: config.TWENTY_URL });
+      await use(await signInAdmin(request, password, MODEL_WORKSPACE));
+      await request.dispose();
+    },
+    { scope: 'worker' },
+  ],
   memberToken: [
     async ({ playwright, password, adminToken }, use) => {
       const request = await playwright.request.newContext({ baseURL: config.TWENTY_URL });
@@ -218,6 +255,19 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   roles: async ({ request, adminToken }, use) => {
     const roles = new RolesApi(request, adminToken);
+    await use(roles);
+    await roles.removeAll();
+  },
+  dataModel: async ({ request, modelWorkspace }, use) => {
+    const dataModel = new DataModelApi(request, modelWorkspace.apiKey);
+    await use(dataModel);
+    await dataModel.removeAll();
+  },
+  modelApi: async ({ request, modelWorkspace }, use) => {
+    await use(apiFor(request, modelWorkspace.apiKey));
+  },
+  modelRoles: async ({ request, modelAdminToken }, use) => {
+    const roles = new RolesApi(request, modelAdminToken);
     await use(roles);
     await roles.removeAll();
   },

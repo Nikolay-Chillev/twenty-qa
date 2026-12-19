@@ -64,3 +64,22 @@ export const OTHER_WORKSPACE: Tenant = {
   },
   file: path.join(authDir, 'other-workspace.json'),
 };
+
+/**
+ * A workspace of their own for the tests that change the data model. A change to an
+ * object locks its table and holds back the next change to the workspace's model, and
+ * two at once may end in a deadlock: here they disturb no other test, and run one at a
+ * time.
+ */
+export const MODEL_WORKSPACE: Tenant = {
+  name: 'Data Model Workspace',
+  subdomain: 'model',
+  url: workspaceUrl(config.TWENTY_URL, 'model'),
+  admin: {
+    role: 'admin',
+    email: 'model-admin@example.com',
+    firstName: 'Радост',
+    lastName: 'Тодорова',
+  },
+  file: path.join(authDir, 'model-workspace.json'),
+};
