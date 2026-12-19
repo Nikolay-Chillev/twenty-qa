@@ -1,9 +1,11 @@
 import { expect, test as setup } from '@playwright/test';
 
 import {
+  MODEL_WORKSPACE,
   OTHER_WORKSPACE,
   type Role,
   storageStateOf,
+  type Tenant,
   USERS,
   WORKSPACE_URL,
 } from '../../src/auth/users';
@@ -40,20 +42,23 @@ setup('create the workspace, a user per role and an API key', async ({ request }
   expect(probe.status(), 'the saved API key works').toBe(200);
 });
 
-setup("create another customer's workspace, with its admin and an API key", async ({ request }) => {
-  const adminToken = await signInAdmin(request, password(), OTHER_WORKSPACE);
-  const apiKey = await apiKeyFor(
-    request,
-    adminToken,
-    readSavedWorkspace(OTHER_WORKSPACE.file)?.apiKey,
-  );
-  saveWorkspace({ id: await workspaceIdOf(request, adminToken), apiKey }, OTHER_WORKSPACE.file);
+const TENANTS: [string, Tenant][] = [
+  ["another customer's workspace", OTHER_WORKSPACE],
+  ['a workspace for the tests of the data model', MODEL_WORKSPACE],
+];
 
-  const probe = await request.get('/rest/companies?limit=1', {
-    headers: { Authorization: `Bearer ${apiKey}` },
+for (const [what, tenant] of TENANTS) {
+  setup(`create ${what}, with its admin and an API key`, async ({ request }) => {
+    const adminToken = await signInAdmin(request, password(), tenant);
+    const apiKey = await apiKeyFor(request, adminToken, readSavedWorkspace(tenant.file)?.apiKey);
+    saveWorkspace({ id: await workspaceIdOf(request, adminToken), apiKey }, tenant.file);
+
+    const probe = await request.get('/rest/companies?limit=1', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    expect(probe.status(), `the saved API key of ${tenant.name} works`).toBe(200);
   });
-  expect(probe.status(), "the other workspace's saved API key works").toBe(200);
-});
+}
 
 for (const role of ['admin', 'member'] satisfies Role[]) {
   setup(`sign in as ${role}`, async ({ page }) => {

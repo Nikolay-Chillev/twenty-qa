@@ -83,6 +83,7 @@ Twenty has no seed command in production mode, so the `setup` project creates ev
 | Password of both | `TWENTY_PASSWORD`, generated into `.env` by `scripts/start.sh` |
 | API key with the Admin role | saved with the workspace id in `playwright/.auth/workspace.json` |
 | Another customer's workspace, for the isolation tests | `Other Workspace` on `http://other.localhost:3000`, owned by `other-admin@example.com`, Петя Стоянова; its id and an API key with its Admin role in `playwright/.auth/other-workspace.json` |
+| A workspace for the tests that change the data model | `Data Model Workspace` on `http://model.localhost:3000`, owned by `model-admin@example.com`, Радост Тодорова; its id and an API key with its Admin role in `playwright/.auth/model-workspace.json` |
 
 Both users are taken through onboarding and signed in once in the browser; their state is saved in `playwright/.auth/`, so UI tests open the app already signed in (as the admin, unless a test picks another role). Runs against an existing environment reuse the users, the workspace and a working API key.
 
@@ -93,6 +94,7 @@ Tests import `test` and `expect` from [`src/fixtures`](src/fixtures/index.ts), w
 | Fixture | What it gives a test |
 |---|---|
 | `otherWorkspace` | The id and API key of another customer's workspace, for the isolation tests; `apiFor()` gives its records API |
+| `dataModel`, `modelApi`, `modelRoles` | Objects and fields, records and roles in the workspace kept for the data model tests; what a test adds is removed after it. `customRecords()` in [`src/api/data-model.ts`](src/api/data-model.ts) gives the records API of a custom object |
 | `api` | REST clients for companies, people and opportunities with the suite's API key: CRUD, trash and restore, lists with filters and paging, bulk operations; every response is checked against a Zod schema in [`src/schemas`](src/schemas/records.ts) |
 | `gql` | The same records through GraphQL; each query asks for exactly the fields its schema checks |
 | `anonymous` | The REST API without credentials |
