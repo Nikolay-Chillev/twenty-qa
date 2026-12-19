@@ -176,8 +176,9 @@ test.describe('a custom object in the app', () => {
   });
 
   // Twenty's guide: a deactivated field "disappears" in the app, and its data is kept.
-  // Turned on again, it does not come back on the record page ("To investigate" in
-  // docs/findings.md), so this goes no further than turning it off.
+  // Turned on again, it stays off the page until an admin shows it in the page's layout,
+  // whose "visible" setting covers new fields only, so this goes no further than turning
+  // it off.
   test('hides a deactivated field on a record, while the API keeps its value', async ({
     page,
     dataModel,
