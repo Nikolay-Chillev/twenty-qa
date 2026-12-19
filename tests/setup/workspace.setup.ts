@@ -1,6 +1,7 @@
 import { expect, test as setup } from '@playwright/test';
 
 import {
+  MODEL_ADMIN_STATE,
   MODEL_WORKSPACE,
   OTHER_WORKSPACE,
   type Role,
@@ -70,3 +71,10 @@ for (const role of ['admin', 'member'] satisfies Role[]) {
     await page.context().storageState({ path: storageStateOf(role) });
   });
 }
+
+setup('sign in as the admin of the data model workspace', async ({ page }) => {
+  const { url, name, admin } = MODEL_WORKSPACE;
+  await new SignInPage(page, url).signIn(admin.email, password());
+  await expect(page.getByRole('button', { name })).toBeVisible({ timeout: 30_000 });
+  await page.context().storageState({ path: MODEL_ADMIN_STATE });
+});

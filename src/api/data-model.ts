@@ -190,12 +190,37 @@ export class DataModelApi {
 
   /** The object with this API name, e.g. `company`; undefined when there is none. */
   async object(nameSingular: string): Promise<ModelObject | undefined> {
+    return (await this.all()).find((object) => object.nameSingular === nameSingular);
+  }
+
+  private async all(): Promise<ModelObject[]> {
     const { objects } = await this.call(
       `{ objects(paging: { first: 500 }, filter: {}) { edges { node { ${OBJECT} } } } }`,
       {},
       z.object({ objects: z.object({ edges: z.array(z.object({ node: ModelObject })) }) }),
     );
-    return objects.edges.find(({ node }) => node.nameSingular === nameSingular)?.node;
+    return objects.edges.map(({ node }) => node);
+  }
+
+  /**
+   * Takes an object made elsewhere, e.g. in the app, as this test's, by the address of its
+   * records such as `yahtiAbc`: it is deleted after the test like the others.
+   */
+  async adopt(namePlural: string): Promise<ModelObject> {
+    const object = (await this.all()).find((one) => one.namePlural === namePlural);
+    if (!object) throw new Error(`No object with records at ${namePlural}`);
+    this.objects.push(object.id);
+    return object;
+  }
+
+  /** The fields of an object, the ones every record has included. */
+  async fieldsOf(objectId: string): Promise<ModelField[]> {
+    const { object } = await this.call(
+      `query($id: UUID!) { object(id: $id) { fieldsList { ${FIELD} } } }`,
+      { id: objectId },
+      z.object({ object: z.object({ fieldsList: z.array(ModelField) }) }),
+    );
+    return object.fieldsList;
   }
 
   async createField(objectMetadataId: string, field: NewField): Promise<ModelField> {

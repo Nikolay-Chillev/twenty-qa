@@ -83,3 +83,14 @@ export const MODEL_WORKSPACE: Tenant = {
   },
   file: path.join(authDir, 'model-workspace.json'),
 };
+
+/** A member of that workspace, for the tests of what a role sees of a new object. */
+export const MODEL_MEMBER: TestUser = {
+  role: 'member',
+  email: 'model-member@example.com',
+  firstName: 'Стоян',
+  lastName: 'Николов',
+};
+
+/** Signed-in browser state of that workspace's admin, saved by the setup project. */
+export const MODEL_ADMIN_STATE = path.join(authDir, 'model-admin.json');
