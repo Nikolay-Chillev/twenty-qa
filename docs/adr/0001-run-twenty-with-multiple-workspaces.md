@@ -31,6 +31,7 @@ Run the test environment in multi-workspace mode, as Twenty's cloud does:
 ## Consequences
 
 - Tenant isolation can be tested through the API and in the browser against a real second workspace (Access milestone). The setup project creates `Other Workspace` on `http://other.localhost:3000` for it, and the checks above by hand are now `tests/api/isolation.spec.ts` and `tests/ui/isolation.spec.ts`.
+- The tests that change the data model have a workspace of their own, `Data Model Workspace` on `http://model.localhost:3000`. A change to an object locks its table, holds back the next change to the workspace's model, and for a moment makes calls for that object's records fail, so in the suite's workspace it would break the tests running beside it. Each workspace has its own database schema, and the data model tests run one at a time.
 - Sign-in and token exchange must use the workspace's address; the bootstrap code does, and picks the suite's workspace when a user belongs to several.
 - Open workspace creation is a deviation from Twenty's self-hosted default, listed in the README.
 - If a CI runner cannot resolve `*.localhost`, an `/etc/hosts` entry for `qa.localhost` is the fallback.
