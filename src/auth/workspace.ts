@@ -216,15 +216,19 @@ export async function signInAdmin(
   return token;
 }
 
-/** Signs in a member, joining the workspace through its invite link when not yet in it. */
+/**
+ * Signs in a member, joining the workspace through its invite link when not yet in it:
+ * the suite's workspace, or the one given, with its own admin's token.
+ */
 export async function signInMember(
   request: APIRequestContext,
   password: string,
   adminToken: string,
   member: TestUser = USERS.member,
+  tenant: Tenant = SUITE_WORKSPACE,
 ): Promise<string> {
   let loginToken = (await userExists(request, member.email))
-    ? (await signIn(request, member, password)).loginToken
+    ? (await signIn(request, member, password, tenant.url)).loginToken
     : undefined;
 
   if (!loginToken) {
@@ -250,7 +254,7 @@ export async function signInMember(
     loginToken = data.signUpInWorkspace.loginToken.token;
   }
 
-  const token = await accessTokenFrom(request, loginToken);
+  const token = await accessTokenFrom(request, loginToken, tenant.url);
   await completeOnboarding(request, token, member);
   return token;
 }

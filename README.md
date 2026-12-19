@@ -62,6 +62,7 @@ npm test
 |---|---|
 | `npm test` | Runs all Playwright projects: unit, setup, API and the UI in Chromium, Firefox and WebKit |
 | `npm test -- --project=api --project=chromium` | Only some projects; the setup project runs first whenever a project needs it, and a browser's tests that add views run last, as `chromium-views` |
+| `npm test -- --project=chromium --no-deps tests/ui/board.spec.ts` | One file in one browser, with the state the setup project saved earlier. Without `--no-deps`, the setup and the tests that add views run as well, whatever file is named |
 | `npm run report` | Builds the Allure report from `allure-results` and opens it; local results add up across runs until the folder is deleted |
 | `npm run lint` | ESLint with type-aware rules, including Playwright's |
 | `npm run typecheck` | `tsc`; Playwright strips types without checking them |
@@ -83,7 +84,7 @@ Twenty has no seed command in production mode, so the `setup` project creates ev
 | Password of both | `TWENTY_PASSWORD`, generated into `.env` by `scripts/start.sh` |
 | API key with the Admin role | saved with the workspace id in `playwright/.auth/workspace.json` |
 | Another customer's workspace, for the isolation tests | `Other Workspace` on `http://other.localhost:3000`, owned by `other-admin@example.com`, Петя Стоянова; its id and an API key with its Admin role in `playwright/.auth/other-workspace.json` |
-| A workspace for the tests that change the data model | `Data Model Workspace` on `http://model.localhost:3000`, owned by `model-admin@example.com`, Радост Тодорова; its id and an API key with its Admin role in `playwright/.auth/model-workspace.json` |
+| A workspace for the tests that change the data model | `Data Model Workspace` on `http://model.localhost:3000`, owned by `model-admin@example.com`, Радост Тодорова; its id and an API key with its Admin role in `playwright/.auth/model-workspace.json`, and the admin's signed-in state in `model-admin.json`. A member, `model-member@example.com`, Стоян Николов, joins it in the first test that needs one |
 
 Both users are taken through onboarding and signed in once in the browser; their state is saved in `playwright/.auth/`, so UI tests open the app already signed in (as the admin, unless a test picks another role). Runs against an existing environment reuse the users, the workspace and a working API key.
 
