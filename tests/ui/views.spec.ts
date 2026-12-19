@@ -8,6 +8,13 @@ import { type Api, expect, test } from '../../src/fixtures';
 import type { Company } from '../../src/schemas/records';
 import { COMPANIES, PAGE_LOAD, RecordIndexPage } from '../../src/ui/record-table';
 
+const ISSUES = 'https://github.com/Nikolay-Chillev/twenty-qa/issues';
+
+// These tests add views, and on 2.74 a new view resets the filters that the others have
+// not saved yet (finding #132). So they run one at a time, here, and after every other
+// UI test has finished (playwright.config.ts).
+test.describe.configure({ mode: 'default' });
+
 /** A prefix in Cyrillic that keeps a test's records and views apart from everyone else's. */
 const newTag = (): string => `И${randomUUID().slice(0, 6)}`;
 
@@ -136,6 +143,33 @@ test.describe('saved views', () => {
     await expect.poll(() => companies.table.ids(), { timeout: PAGE_LOAD }).toEqual([gama.id]);
   });
 
+  test.fail(
+    'a filter that is not saved yet survives a view someone else adds',
+    { annotation: { type: 'issue', description: `${ISSUES}/132` } },
+    async ({ page, api, views }) => {
+      const tag = newTag();
+      await companiesNamed(api, tag, ['Алфа', 'Гама']);
+      const view = await views.create('company', {
+        name: `Изглед ${tag}`,
+        filters: [{ field: 'name', operand: 'CONTAINS', value: tag }],
+      });
+      const companies = await new RecordIndexPage(page, COMPANIES).openView(view.id);
+      await expect(companies.table.rows).toHaveCount(2);
+      await companies.views.changeFilter('Name', tag, `${tag} Гама`);
+      await expect(companies.table.rows).toHaveCount(1);
+
+      // Someone else saves a view of companies; this page lists it once it knows of it.
+      await views.create('company', { name: `Друг ${tag}` });
+      await companies.views.openList();
+      await expect(companies.views.listed(`Друг ${tag}`)).toBeVisible();
+      await page.keyboard.press('Escape');
+
+      await expect(companies.views.chip('Name', `${tag} Гама`)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Update view' })).toBeVisible();
+      await expect(companies.table.rows).toHaveCount(1);
+    },
+  );
+
   test('a renamed view keeps its new name', async ({ page, views }) => {
     const tag = newTag();
     const view = await views.create('company', { name: `Изглед ${tag}` });
@@ -158,5 +192,40 @@ test.describe('saved views', () => {
     await expect(page).not.toHaveURL(new RegExp(view.id));
     await companies.views.openList();
     await expect(companies.views.listed(`Изглед ${tag}`)).toHaveCount(0);
+  });
+});
+
+test.describe('a view the admin shared', () => {
+  test('a member may delete it, as the Member role has the Views permission', async ({
+    memberPage,
+    views,
+  }) => {
+    const view = await views.create('company', { name: `QA view ${randomUUID()}` });
+    const index = await new RecordIndexPage(memberPage, COMPANIES).openView(
+      (await views.index('company')).id,
+    );
+
+    await index.views.delete(view.name);
+
+    await expect.poll(() => views.get(view.id)).toBeNull();
+  });
+
+  test('a role without the Views permission is offered neither to edit nor to delete it', async ({
+    roles,
+    signInWithRole,
+    views,
+  }) => {
+    const role = await roles.create({ canAccessAllTools: false });
+    const view = await views.create('company', { name: `QA view ${randomUUID()}` });
+    const page = await signInWithRole(role);
+    const index = await new RecordIndexPage(page, COMPANIES).openView(
+      (await views.index('company')).id,
+    );
+
+    const menu = await index.views.openMenu(view.name);
+
+    await expect(menu.getByRole('menuitem', { name: 'Add to Favorite' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Edit' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0);
   });
 });

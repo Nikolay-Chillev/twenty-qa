@@ -61,7 +61,7 @@ npm test
 | Command | What it does |
 |---|---|
 | `npm test` | Runs all Playwright projects: unit, setup, API and the UI in Chromium, Firefox and WebKit |
-| `npm test -- --project=api --project=chromium` | Only some projects; the setup project runs first whenever a project needs it |
+| `npm test -- --project=api --project=chromium` | Only some projects; the setup project runs first whenever a project needs it, and a browser's tests that add views run last, as `chromium-views` |
 | `npm run report` | Builds the Allure report from `allure-results` and opens it; local results add up across runs until the folder is deleted |
 | `npm run lint` | ESLint with type-aware rules, including Playwright's |
 | `npm run typecheck` | `tsc`; Playwright strips types without checking them |
