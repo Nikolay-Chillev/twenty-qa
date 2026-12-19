@@ -68,8 +68,8 @@ export const OTHER_WORKSPACE: Tenant = {
 /**
  * A workspace of their own for the tests that change the data model. A change to an
  * object locks its table and holds back the next change to the workspace's model, and
- * two at once may end in a deadlock: here they disturb no other test, and run one at a
- * time.
+ * two at once may end in a deadlock: here they disturb no other test, and take turns
+ * (`MODEL_LOCK`).
  */
 export const MODEL_WORKSPACE: Tenant = {
   name: 'Data Model Workspace',
@@ -83,6 +83,12 @@ export const MODEL_WORKSPACE: Tenant = {
   },
   file: path.join(authDir, 'model-workspace.json'),
 };
+
+/**
+ * The lock a test holds while it changes that workspace's data model, so that only one
+ * does at a time, whatever file, project or browser it runs in (src/fixtures/lock.ts).
+ */
+export const MODEL_LOCK = path.join(authDir, 'data-model.lock');
 
 /** A member of that workspace, for the tests of what a role sees of a new object. */
 export const MODEL_MEMBER: TestUser = {

@@ -14,6 +14,7 @@ import { ViewsApi } from '../api/views';
 import { listInvitations, membershipOf, removeInvitation } from '../auth/invitations';
 import { RolesApi } from '../auth/roles';
 import {
+  MODEL_LOCK,
   MODEL_WORKSPACE,
   OTHER_WORKSPACE,
   storageStateOf,
@@ -55,6 +56,7 @@ import {
 import { Navigation } from '../ui/navigation';
 import { PAGE_LOAD } from '../ui/record-table';
 import { SignInPage } from '../ui/sign-in';
+import { lock } from './lock';
 
 export interface Api {
   rest: RestClient;
@@ -258,11 +260,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(roles);
     await roles.removeAll();
   },
-  dataModel: async ({ request, modelWorkspace }, use) => {
-    const dataModel = new DataModelApi(request, modelWorkspace.apiKey);
-    await use(dataModel);
-    await dataModel.removeAll();
-  },
+  dataModel: [
+    async ({ request, modelWorkspace }, use) => {
+      // One test at a time changes that workspace's model, whatever file, project or
+      // browser it runs in. The wait for its turn has a time limit of its own, below, so
+      // it does not count against the test's.
+      const release = await lock(MODEL_LOCK);
+      const dataModel = new DataModelApi(request, modelWorkspace.apiKey);
+      try {
+        await use(dataModel);
+        await dataModel.removeAll();
+      } finally {
+        release();
+      }
+    },
+    { timeout: 10 * 60_000 },
+  ],
   modelApi: async ({ request, modelWorkspace }, use) => {
     await use(apiFor(request, modelWorkspace.apiKey));
   },

@@ -18,8 +18,9 @@ import { PAGE_LOAD, RecordIndexPage } from '../../src/ui/record-table';
 import { SignInPage } from '../../src/ui/sign-in';
 
 // These tests change the data model, as its admin, in the workspace kept for that
-// (MODEL_WORKSPACE), and one at a time: see tests/api/data-model.spec.ts. Times are
-// shown in the browser's time zone, so it is set.
+// (MODEL_WORKSPACE), and take turns with every other test that does, through the lock
+// of the `dataModel` fixture: see tests/api/data-model.spec.ts. Times are shown in the
+// browser's time zone, so it is set.
 test.use({ storageState: MODEL_ADMIN_STATE, baseURL: MODEL_WORKSPACE.url, timezoneId: 'UTC' });
 test.describe.configure({ mode: 'default' });
 

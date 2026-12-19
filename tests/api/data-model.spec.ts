@@ -23,7 +23,9 @@ const ISSUES = 'https://github.com/Nikolay-Chillev/twenty-qa/issues';
 
 // These tests change the data model, in a workspace kept for them (MODEL_WORKSPACE).
 // Twenty holds back a change while the one before it is finishing, and two changes at
-// once may end in a deadlock, so they run one at a time.
+// once may end in a deadlock, so they take turns: the `dataModel` fixture holds a lock
+// for the length of a test, here and in the UI's file, in every browser. Within a file
+// they also keep to one worker, which saves the waiting.
 test.describe.configure({ mode: 'default' });
 
 const SIZES: NewOption[] = [
